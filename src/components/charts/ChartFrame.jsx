@@ -5,7 +5,7 @@ import { formatValue } from '../../lib/observations'
 export default function ChartFrame({ title, headers, rows, children, className = '' }) {
   const { t, lang } = useLang()
   const [expanded, setExpanded] = useState(false)
-  return <div>
+  return <div className="chart-frame">
     <div className={`chart-time ${className}`}>{children}</div>
     {rows?.length > 0 && <details className="method" onToggle={event => setExpanded(event.currentTarget.open)}>
       <summary>{t('overview.readValues')}</summary>

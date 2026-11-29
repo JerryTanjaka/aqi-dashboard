@@ -31,6 +31,19 @@ export default function OverviewPage({ data, activeParams, dataParams, cityOptio
   const selectCity = name => setSelected({ cityFilter: dataParams.city, name })
   const rows = (rankingCities ?? []).filter(row => Number.isFinite(row.avg_aqi)).sort((a, b) => a.avg_aqi - b.avg_aqi || a.city_name.localeCompare(b.city_name, lang))
   const max = Math.max(0, ...rows.map(row => row.avg_aqi))
+  const series = data.timeseries.filter(row => Number.isFinite(row.avg_aqi) && row.full_date)
+  const peak = series.reduce((best, row) => !best || row.avg_aqi > best.avg_aqi ? row : best, null)
+  const peakDate = peak ? new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(peak.full_date.slice(0, 10))) : ''
+  const highest = rows.at(-1) && rows.length > 1 ? rows.at(-1) : null
+  const coverage = (recapRows ?? []).reduce((total, row) => {
+    const count = Number(row.nb_mesures) || 0
+    total.count += count
+    total.weighted += (Number(row.missing_pct) || 0) / 100 * count
+    total.interpolated += Number(row.nb_interpolated) || 0
+    return total
+  }, { count: 0, weighted: 0, interpolated: 0 })
+  coverage.missing = coverage.count ? coverage.weighted / coverage.count : null
+  const dayCount = new Set(series.map(row => row.full_date.slice(0, 10))).size
 
   return <main className="overview-main">
     <AtlasFeature kpis={data.kpis} cities={data.cities} period={period}
@@ -38,8 +51,8 @@ export default function OverviewPage({ data, activeParams, dataParams, cityOptio
 
     <section id="observations" className="atlas-analysis" tabIndex={-1} aria-labelledby="atlas-analysis-title">
       <div className="atlas-analysis-heading"><h2 id="atlas-analysis-title">{t('atlas.analysis')}</h2>{period && <p>{period}</p>}</div>
-      <div className="overview-grid">
-        <Panel className="trend-panel" title={t('overview.lineTitle')} subtitle={period} action={
+      <div className="bento">
+        <Panel className="trend-panel span-8" icon="trend" title={t('overview.lineTitle')} subtitle={period} action={
           <div className="chart-frequency" role="group" aria-label={t('atlas.granularity')}>
             <button aria-pressed={!monthly} onClick={() => setMonthly(false)}>{t('atlas.day')}</button>
             <button aria-pressed={monthly} onClick={() => setMonthly(true)}>{t('atlas.month')}</button>
@@ -48,7 +61,8 @@ export default function OverviewPage({ data, activeParams, dataParams, cityOptio
           {monthly ? analysis.data ? <MonthlyLine rows={analysis.data.monthly} highlighted={scopedSelection} /> : <AnalysisState {...analysis} /> : <LineChart timeseries={data.timeseries} highlighted={scopedSelection} />}
           <ChartWhy label={t('atlas.readChart')}>{t(monthly ? 'overview.monthlyWhy' : 'overview.lineNote')}</ChartWhy>
         </Panel>
-        <Panel className="ranking-panel" title={t('overview.ranking')} subtitle={t('overview.rankingAll')}>
+        <div className="bento-col span-4">
+        <Panel className="ranking-panel" icon="chart" title={t('overview.ranking')} subtitle={t('overview.rankingAll')}>
           {!rankingCities ? <AnalysisState {...ranking} /> : rows.length ? <ol className="rank-list">
             {rows.map(row => <li key={row.city_name}>
               <button aria-pressed={mapSelection === row.city_name} onClick={() => selectCity(mapSelection === row.city_name ? null : row.city_name)}>
@@ -61,10 +75,26 @@ export default function OverviewPage({ data, activeParams, dataParams, cityOptio
           </ol> : <p className="text-muted">{t('data.empty')}</p>}
           <button className="ranking-action text-action" onClick={() => onPageChange('compare')}>{t('atlas.compare')}</button>
         </Panel>
+        {peak && <Panel className="period-reading grow" title={t('overview.reading')} icon="calendar">
+          <dl>
+            <div><dt>{t('overview.peak')}</dt><dd>{formatValue(peak.avg_aqi, lang, { maximumFractionDigits: 2 })}<small>{t('overview.peakNote', { city: peak.city_name, date: peakDate })}</small></dd></div>
+            {highest && <div><dt>{t('overview.highestCity')}</dt><dd><i aria-hidden="true" style={{ background: cityColor(highest.city_name, theme) }} />{highest.city_name}<small>{formatValue(highest.avg_aqi, lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} AQI</small></dd></div>}
+            <div><dt>{t('overview.daysObserved', { count: formatValue(dayCount, lang) })}</dt></div>
+          </dl>
+        </Panel>}
+        </div>
       </div>
 
-      <Panel className="observation-panel" title={t('overview.recap')} subtitle={t('overview.recapScope')}>
-        {recapRows ? <RecapTable missing={recapRows} /> : <AnalysisState {...recap} />}
+      <Panel className="observation-panel" icon="layers" title={t('overview.recap')} subtitle={t('overview.recapScope')}>
+        {recapRows ? <>
+          <dl className="coverage-summary">
+            <div><dt>{t('kpi.cities')}</dt><dd>{formatValue(recapRows.length, lang)}</dd></div>
+            <div><dt>{t('table.measurements')}</dt><dd>{formatValue(coverage.count, lang)}</dd></div>
+            <div><dt>{t('overview.missingShare')}</dt><dd>{formatValue(coverage.missing, lang, { style: 'percent', maximumFractionDigits: 2 })}</dd></div>
+            <div><dt>{t('kpi.interpolated')}</dt><dd>{formatValue(coverage.interpolated, lang)}</dd></div>
+          </dl>
+          <details className="method recap-detail"><summary>{t('overview.recapDetail')}</summary><RecapTable missing={recapRows} /></details>
+        </> : <AnalysisState {...recap} />}
         <ChartWhy>
           {t('overview.methodText')}{' '}
           <AtlasPhotoCredit />

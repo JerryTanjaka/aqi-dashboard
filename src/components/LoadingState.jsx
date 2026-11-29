@@ -1,14 +1,29 @@
 import { useLang } from '../context/LanguageContext'
+import AtlasFeature from './layout/AtlasFeature'
 
-export default function LoadingState() {
+const NO_CITIES = []
+const NO_PARAMS = {}
+
+function PanelSkeleton({ className = '', size = '' }) {
+  return <div className={`aeris-panel skeleton-panel ${className}`}>
+    <div className="panel-heading"><span className="panel-icon" /><div className="panel-title"><span className="skeleton skeleton-title" /><span className="skeleton skeleton-subtitle" /></div></div>
+    <span className={`skeleton skeleton-chart ${size}`} />
+  </div>
+}
+
+// Reprend la mise en page réelle (bande atlas sur l'accueil, bento ailleurs) pour éviter un saut à l'arrivée des données.
+export default function LoadingState({ page }) {
   const { t } = useLang()
-  return <main role="status" aria-label={t('data.loading')}>
-    <div className="kpi-grid" aria-hidden="true">
-      {Array.from({ length: 4 }, (_, i) => <div key={i} className="aeris-panel kpi-card"><div className="h-3 w-3/5 rounded bg-panel-2" /><div className="mt-4 h-8 w-2/5 rounded bg-panel-2" /></div>)}
-    </div>
-    <div className="overview-grid" aria-hidden="true">
-      <div className="aeris-panel"><div className="h-full min-h-60 rounded bg-panel-2" /></div>
-      <div className="aeris-panel"><div className="h-full min-h-60 rounded bg-panel-2" /></div>
-    </div>
+  const atlas = page === 'overview' || page === 'accueil'
+  return <main className={atlas ? 'overview-main loading-state' : 'loading-state'}>
+    <p role="status" className="sr-only">{t('data.loading')}</p>
+    {atlas && <AtlasFeature loading kpis={null} cities={NO_CITIES} dataParams={NO_PARAMS} cityOptions={NO_CITIES} canFilter={false} />}
+    <section id={atlas ? 'observations' : undefined} className={atlas ? 'atlas-analysis' : undefined} aria-hidden="true">
+      {atlas && <div className="atlas-analysis-heading"><h2>{t(page === 'overview' ? 'atlas.analysis' : 'atlas.beginnerAnalysis')}</h2></div>}
+      <div className="bento">
+        <PanelSkeleton className="span-8" size="tall" />
+        <div className="bento-col span-4"><PanelSkeleton /><PanelSkeleton size="short" /></div>
+      </div>
+    </section>
   </main>
 }

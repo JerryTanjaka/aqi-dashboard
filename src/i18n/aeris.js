@@ -1,5 +1,10 @@
 export const aeris = {
   fr: {
+    'overview.recapDetail': 'Détail par ville', 'overview.missingShare': 'Mesures incomplètes',
+    'corr.highlightsTitle': 'Ce que montre la matrice', 'corr.aqiLinks': 'Lien de chaque polluant avec l’AQI', 'corr.pairs': 'Paires remarquables', 'corr.strongestPositive': 'Association positive la plus forte', 'corr.strongestNegative': 'Association négative la plus forte',
+    'map.mozambique': 'Canal du Mozambique', 'map.indianOcean': 'Océan Indien', 'map.cities': 'Villes', 'map.legend': 'Couleur : ville · valeur : AQI moyen sur la période', 'map.hint': 'Survolez ou sélectionnez une ville',
+    'overview.reading': 'Lecture de la période', 'overview.peak': 'Pic journalier', 'overview.highestCity': 'Moyenne la plus élevée', 'overview.daysObserved': '{count} jours observés',
+    'overview.peakNote': '{city} · {date}', 'overview.oneCity': 'La comparaison demande au moins deux villes.', 'overview.seeAllCities': 'Voir toutes les villes',
     'overview.recapScope': 'Toutes les villes observées sur la période sélectionnée',
     'overview.rankingAll': 'Toutes les villes · AQI moyen croissant sur la période',
     'beginner.guide': 'Comment lire ces données',
@@ -54,6 +59,11 @@ export const aeris = {
     'kpi.missing': 'Valeurs manquantes', 'kpi.missingNote': 'Mesures avec au moins un polluant manquant', 'kpi.maximumNote': 'Indice le plus élevé parmi les mesures', 'kpi.measureNote': 'Sur la période sélectionnée',
   },
   en: {
+    'overview.recapDetail': 'Breakdown by city', 'overview.missingShare': 'Incomplete records',
+    'corr.highlightsTitle': 'What the matrix shows', 'corr.aqiLinks': 'How each pollutant relates to AQI', 'corr.pairs': 'Notable pairs', 'corr.strongestPositive': 'Strongest positive association', 'corr.strongestNegative': 'Strongest negative association',
+    'map.mozambique': 'Mozambique Channel', 'map.indianOcean': 'Indian Ocean', 'map.cities': 'Cities', 'map.legend': 'Colour: city · value: average AQI over the period', 'map.hint': 'Hover or select a city',
+    'overview.reading': 'Reading of the period', 'overview.peak': 'Daily peak', 'overview.highestCity': 'Highest average', 'overview.daysObserved': '{count} days observed',
+    'overview.peakNote': '{city} · {date}', 'overview.oneCity': 'Comparing cities needs at least two cities.', 'overview.seeAllCities': 'Show all cities',
     'overview.recapScope': 'All cities observed during the selected period',
     'overview.rankingAll': 'All cities · average AQI, low to high for the selected period',
     'beginner.guide': 'How to read these data',

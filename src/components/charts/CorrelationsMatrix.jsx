@@ -12,7 +12,7 @@ export default function CorrelationsMatrix({ matrix }) {
   const [selected, setSelected] = useState(null)
   if (!matrix?.length) return <p className="status-box">{t('data.empty')}</p>
   const fmt = value => formatValue(value, lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  const hue = value => lerpColor(theme === 'dark' ? '#384c65' : '#f0f4f9', value < 0 ? '#ffa445' : '#51a9ff', Math.min(1, Math.abs(value)))
+  const hue = value => lerpColor(theme === 'dark' ? '#173842' : '#f0f5f5', value < 0 ? (theme === 'dark' ? '#f08a6c' : '#e06a50') : (theme === 'dark' ? '#3fd0be' : '#2a9d94'), Math.min(1, Math.abs(value)))
   const actual = selected && matrix[selected[0]]?.values[selected[1]]
   return <>
     <div className="table-scroll" tabIndex={0} role="region" aria-label={t('corr.matrixTitle')}>

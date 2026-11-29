@@ -31,6 +31,9 @@ export default function FilterProvider({ children }) {
   const [to, setTo] = useState('')
   const [presetId, setPresetId] = useState('all')
   const [range, setRange] = useState({ min: '', max: '' })
+  // Vrai tant que la période par défaut (30 j) attend la plage de dates : évite de charger puis
+  // d'afficher brièvement toute la période avant de basculer sur les 30 derniers jours.
+  const [awaitingDefault, setAwaitingDefault] = useState(true)
 
   useEffect(() => {
     try {
@@ -43,6 +46,7 @@ export default function FilterProvider({ children }) {
   const applyPreset = useCallback(
     (id) => {
       defaultApplied.current = true
+      setAwaitingDefault(false)
       setPresetId(id)
       const p = PRESETS.find((x) => x.id === id)
       if (!p || !p.days || !range.max) {
@@ -61,12 +65,18 @@ export default function FilterProvider({ children }) {
 
   const setCustom = useCallback((fromV, toV) => {
     defaultApplied.current = true
+    setAwaitingDefault(false)
     setPresetId('custom')
     setFrom(fromV || '')
     setTo(toV || '')
   }, [])
 
   const defaultApplied = useRef(false)
+  // Plage introuvable (erreur réseau, base vide) : on garde « Tout » plutôt que de bloquer le chargement.
+  const skipDefault = useCallback(() => {
+    defaultApplied.current = true
+    setAwaitingDefault(false)
+  }, [])
   const reset = useCallback(() => {
     setCity('all')
     applyPreset('all')
@@ -94,10 +104,12 @@ export default function FilterProvider({ children }) {
       validDates: !from || !to || from <= to,
       range,
       setRange,
+      awaitingDefault,
+      skipDefault,
       filtersKey: JSON.stringify({ city, from, to }),
       filterParams: { city: city === 'all' ? undefined : city, from: from || undefined, to: to || undefined },
     }),
-    [mode, city, from, to, presetId, applyPreset, setCustom, reset, range],
+    [mode, city, from, to, presetId, applyPreset, setCustom, reset, range, awaitingDefault, skipDefault],
   )
 
   return <FilterContext.Provider value={value}>{children}</FilterContext.Provider>

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useLang } from '../../context/LanguageContext'
-import { useTheme } from '../../context/ThemeContext'
+import { THEME_PREFERENCES, useTheme } from '../../context/ThemeContext'
 import { useFilters } from '../../context/FilterContext'
 import Icon from './Icon'
 
@@ -27,12 +27,25 @@ function Preferences({ showTheme = true }) {
   </div>
 }
 
+const themeIcons = { light: 'sun', dark: 'moon', system: 'monitor' }
+
 function ThemeButton() {
   const { t } = useLang()
-  const { theme, toggleTheme } = useTheme()
-  return <button className="topbar-icon" onClick={toggleTheme} aria-label={t(theme === 'dark' ? 'theme.light' : 'theme.dark')}>
-    <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={19} />
+  const { preference, cycleTheme } = useTheme()
+  const label = `${t('theme.label')} : ${t('theme.' + preference)}`
+  return <button className="topbar-icon" onClick={cycleTheme} aria-label={label} title={label}>
+    <Icon name={themeIcons[preference]} size={19} />
   </button>
+}
+
+function ThemeSwitch() {
+  const { t } = useLang()
+  const { preference, setPreference } = useTheme()
+  return <div className="preference-switch theme-switch" role="group" aria-label={t('theme.label')}>
+    {THEME_PREFERENCES.map(id => <button key={id} aria-pressed={id === preference} onClick={() => setPreference(id)}>
+      <Icon name={themeIcons[id]} size={15} />{t('theme.' + id)}
+    </button>)}
+  </div>
 }
 
 export default function AppShell({ pages, page, onPageChange, children }) {
@@ -73,6 +86,7 @@ export default function AppShell({ pages, page, onPageChange, children }) {
       <div className="drawer-heading"><strong>{t('layout.navigation')}</strong><button className="topbar-icon" onClick={() => drawer.current.close()} aria-label={t('layout.close')} autoFocus><Icon name="close" /></button></div>
       <Navigation {...props} close={() => drawer.current.close()} />
       <Preferences showTheme={false} />
+      <ThemeSwitch />
     </dialog>
     <div id="contenu" tabIndex={-1} className="app-content">{children}</div>
   </div>

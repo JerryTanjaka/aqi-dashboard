@@ -14,13 +14,13 @@ export default function TemporalPage({ data, dataParams }) {
   const analysis = useAnalysis(loadPatterns, dataParams)
   const patterns = analysis.data
   const period = formatPeriod(data.timeseries, lang)
-  return <main className="analysis-stack">
-    <Panel title={t('temporal.heatTitle')} subtitle={period} icon="calendar">
+  return <main className="analysis-stack"><div className="bento">
+    <Panel className="span-12" title={t('temporal.heatTitle')} subtitle={period} icon="calendar">
       {patterns ? <><Heatmap rows={patterns.heatmap} /><p className="insight">{t('temporal.timezone')}</p><ChartWhy>{t('temporal.heatWhy')}</ChartWhy></> : <AnalysisState {...analysis} />}
     </Panel>
-    {patterns && <div className="analysis-pair">
-      <Panel title={t('temporal.weekendTitle')} subtitle={period} icon="chart"><WeekendBar rows={patterns.weekend} /><ChartWhy>{t('temporal.weekendWhy')}</ChartWhy></Panel>
-      <Panel title={t('temporal.monthlyTitle')} subtitle={period} icon="trend"><MonthlyLine rows={patterns.monthly} /><ChartWhy>{t('temporal.monthlyWhy')}</ChartWhy></Panel>
-    </div>}
-  </main>
+    {patterns && <>
+      <Panel className="span-5 stretch" title={t('temporal.weekendTitle')} icon="chart"><WeekendBar rows={patterns.weekend} /><ChartWhy>{t('temporal.weekendWhy')}</ChartWhy></Panel>
+      <Panel className="span-7 stretch" title={t('temporal.monthlyTitle')} icon="trend"><MonthlyLine rows={patterns.monthly} /><ChartWhy>{t('temporal.monthlyWhy')}</ChartWhy></Panel>
+    </>}
+  </div></main>
 }

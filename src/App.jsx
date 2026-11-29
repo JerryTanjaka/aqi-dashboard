@@ -32,7 +32,7 @@ const debutantPages = {
 }
 
 function Dashboard() {
-  const { mode, filterParams, filtersKey, validDates, range, setRange, reset, setCity } = useFilters()
+  const { mode, filterParams, filtersKey, validDates, range, setRange, reset, setCity, awaitingDefault, skipDefault } = useFilters()
   const { t } = useLang()
   const [result, setResult] = useState(null)
   const [failure, setFailure] = useState(null)
@@ -42,7 +42,7 @@ function Dashboard() {
   const { city, from, to } = filterParams
 
   useEffect(() => {
-    if (!validDates) return
+    if (!validDates || awaitingDefault) return
     const controller = new AbortController()
     loadAllData({ city, from, to }, controller.signal)
       .then(data => {
@@ -54,25 +54,23 @@ function Dashboard() {
         if (!controller.signal.aborted) setFailure({ error, key: filtersKey, retry })
       })
     return () => controller.abort()
-  }, [city, from, to, filtersKey, retry, validDates])
+  }, [city, from, to, filtersKey, retry, validDates, awaitingDefault])
 
-  const unfiltered = result && !result.params.city && !result.params.from && !result.params.to ? result.data : null
+  // Référence globale (toutes villes, toute la période) : liste des villes et bornes de dates.
   useEffect(() => {
     if (baseline) return
     const controller = new AbortController()
-    function record(data) {
-      if (controller.signal.aborted) return
-      const dates = data.timeseries.map(row => row.full_date?.slice(0, 10)).filter(Boolean).sort()
-      setBaseline(data.cities)
-      if (dates.length) setRange({ min: dates[0], max: dates.at(-1) })
-    }
-    if (unfiltered) record(unfiltered)
-    else if (city || from || to) {
-      Promise.all([loadCities({}, controller.signal), loadTimeseries({}, controller.signal)])
-        .then(([cities, timeseries]) => record({ cities, timeseries })).catch(() => {})
-    }
+    Promise.all([loadCities({}, controller.signal), loadTimeseries({}, controller.signal)])
+      .then(([cities, timeseries]) => {
+        if (controller.signal.aborted) return
+        const dates = timeseries.map(row => row.full_date?.slice(0, 10)).filter(Boolean).sort()
+        setBaseline(cities)
+        if (dates.length) setRange({ min: dates[0], max: dates.at(-1) })
+        else skipDefault()
+      })
+      .catch(() => { if (!controller.signal.aborted) skipDefault() })
     return () => controller.abort()
-  }, [unfiltered, baseline, city, from, to, setRange, retry])
+  }, [baseline, setRange, skipDefault, retry])
 
   useEffect(() => {
     if (!baseline?.length || !city || baseline.some(row => row.city_name === city)) return
@@ -89,7 +87,10 @@ function Dashboard() {
   const empty = current && data.kpis.nb_mesures === 0
   const cityOptions = baseline ?? data?.cities ?? []
   const showInlineCity = page === 'ma-ville' && data && !empty
-  const showAtlas = (page === 'overview' || page === 'accueil') && data && !empty
+  const atlasPage = page === 'overview' || page === 'accueil'
+  const loading = pending && !data
+  // Le squelette de l'accueil porte déjà le titre de la bande atlas : pas d'en-tête de page en double.
+  const showAtlas = atlasPage && (loading || (data && !empty))
 
   function changePage(nextPage) {
     setSelection({ mode, page: nextPage })
@@ -99,7 +100,7 @@ function Dashboard() {
   return (
     <AppShell pages={Object.keys(pages)} page={page} onPageChange={changePage}>
       {!showAtlas && <PageHeader page={page} />}
-      <FilterBar cities={cityOptions} latest={range.max} showCity={!showInlineCity} />
+      <FilterBar cities={cityOptions} latest={range.max} earliest={range.min} showCity={!showInlineCity} />
       {error && <p role="alert" className="status-box">
         {t(error.status === 404 ? 'data.route' : 'data.error')}{' '}
         <button onClick={() => setRetry(value => value + 1)}>{t('data.retry')}</button>
@@ -112,7 +113,7 @@ function Dashboard() {
       {empty
         ? <p role="status" className="status-box">{t('data.empty')}{' '}<button onClick={reset}>{t('action.reset')}</button></p>
         : data ? <ActivePage key={page} data={data} cityOptions={cityOptions} onPageChange={changePage} activeParams={current ? result.params : null} dataParams={result.params} />
-          : pending && <LoadingState />}
+          : loading && <LoadingState page={page} />}
       <ObservationSources range={range} />
     </AppShell>
   )
