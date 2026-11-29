@@ -4,6 +4,7 @@ import Panel from '../components/Panel'
 import PollutantTable from '../components/PollutantTable'
 import LineChart from '../components/charts/LineChart'
 import ReadingGuide from '../components/ReadingGuide'
+import CityBanner from '../components/layout/CityBanner'
 import { formatPeriod, formatValue } from '../lib/observations'
 
 export default function DebutantCityPage({ data, dataParams, cityOptions }) {
@@ -13,8 +14,9 @@ export default function DebutantCityPage({ data, dataParams, cityOptions }) {
   const period = formatPeriod(data.timeseries, lang)
 
   return <main className="analysis-stack">
+    {observation && <CityBanner observation={observation} />}
     <div className="analysis-pair city-reading-layout">
-      <Panel title={observation ? city : t('beginner.cityPanel')} subtitle={period} icon="pin">
+      <Panel title={t('beginner.cityPanel')} subtitle={period} icon="pin">
         <div className="inline-city-picker">
           <p>{t('beginner.citySelect')}</p>
           <CitySelect cities={cityOptions} label={t('beginner.citySelect')} />

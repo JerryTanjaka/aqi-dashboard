@@ -1,9 +1,9 @@
 const cities = {
   Antananarivo: ['#3986f6', '#55a4ff'],
-  Antsiranana: ['#f18c23', '#ffad41'],
+  Antsiranana: ['#b77d00', '#f2c14e'],
   Mahajanga: ['#9962e8', '#b781ff'],
   Toamasina: ['#e75496', '#ff76ad'],
-  Toliara: ['#12a3ae', '#29d6d0'],
+  Toliara: ['#2f9a4a', '#6fd37a'],
 }
 
 const palette = Object.values(cities)
@@ -102,14 +102,16 @@ export function chartOptions(locale) {
     maintainAspectRatio: false,
     animation: false,
     color: cssVar('--muted'),
-    font: { family: 'Inter, system-ui, sans-serif' },
+    font: { family: "'Instrument Sans', system-ui, sans-serif" },
     plugins: {
       legend: { display: false },
       tooltip: {
-        backgroundColor: cssVar('--ink'),
-        titleColor: cssVar('--panel'),
-        bodyColor: cssVar('--panel'),
-        cornerRadius: 7,
+        backgroundColor: cssVar('--tooltip-bg'),
+        titleColor: cssVar('--tooltip-fg'),
+        bodyColor: cssVar('--tooltip-fg'),
+        borderColor: cssVar('--tooltip-border'),
+        borderWidth: 1,
+        cornerRadius: 8,
         padding: 10,
       },
     },

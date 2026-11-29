@@ -11,6 +11,7 @@ export default function DebutantHomePage({ data, onPageChange, activeParams, dat
   const { setCity } = useFilters()
   const { t, lang } = useLang()
   const period = formatPeriod(data.timeseries, lang)
+  const several = data.cities.length > 1
   const cities = [...data.cities].sort((a, b) => a.city_name.localeCompare(b.city_name, lang))
 
   return <main className="overview-main">
@@ -18,13 +19,13 @@ export default function DebutantHomePage({ data, onPageChange, activeParams, dat
     <section id="observations" className="atlas-analysis" tabIndex={-1} aria-labelledby="atlas-analysis-title">
       <div className="atlas-analysis-heading"><h2 id="atlas-analysis-title">{t('atlas.beginnerAnalysis')}</h2>{period && <p>{period}</p>}</div>
       <ReadingGuide topics={['aqi', 'maximum', 'coverage']} />
-      <div className="overview-grid">
-        <Panel title={t('home.sourceTitle')} subtitle={t('home.sourceSubtitle')}>
+      <div className="bento">
+        {several && <Panel className="span-7" icon="chart" title={t('home.sourceTitle')} subtitle={t('home.sourceSubtitle')}>
           <DonutCityShare cities={data.cities} />
           <p className="distribution-note">{t('beginner.shareNote')}</p>
           <ChartWhy>{t('overview.methodText')}{' '}<AtlasPhotoCredit /></ChartWhy>
-        </Panel>
-        <Panel title={t('overview.locations')} subtitle={period}>
+        </Panel>}
+        <Panel className={several ? 'span-5' : 'span-12'} icon="pin" title={t('overview.locations')} subtitle={period}>
           {cities.length ? <ul className="city-links">
             {cities.map(row => <li key={row.city_name}>
               <button disabled={!activeParams} onClick={() => { setCity(row.city_name); onPageChange('ma-ville') }}>

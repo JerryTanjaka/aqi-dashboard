@@ -15,7 +15,7 @@ export default function Heatmap({ rows }) {
   const low = Math.min(...valid.map(row => row.avg_aqi))
   const lookup = new Map(valid.map(row => [row.day_name.trim().toLowerCase() + ':' + row.hour, row.avg_aqi]))
   const fmt = value => formatValue(value, lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  const hue = amount => theme === 'dark' ? lerpColor('#365779', '#55bdff', amount) : lerpColor('#f0f6fd', '#489fee', amount)
+  const hue = amount => theme === 'dark' ? lerpColor('#15414a', '#4fd8c8', amount) : lerpColor('#eef6f6', '#2f9a98', amount)
   return <>
     <div className="table-scroll" tabIndex={0} role="region" aria-label={t('temporal.heatTitle')}>
       <table className="matrix-table heat-table">

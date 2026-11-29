@@ -24,6 +24,8 @@ export const translations = {
 
     'theme.light': 'Clair',
     'theme.dark': 'Sombre',
+    'theme.system': 'Système',
+    'theme.label': 'Thème',
     'lang.fr': 'FR',
     'lang.en': 'EN',
 
@@ -202,6 +204,8 @@ export const translations = {
 
     'theme.light': 'Light',
     'theme.dark': 'Dark',
+    'theme.system': 'System',
+    'theme.label': 'Theme',
     'lang.fr': 'FR',
     'lang.en': 'EN',
 

@@ -12,6 +12,7 @@ const paths = {
   flask: 'M9 3h6m-5 0v7l-5 8a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-8V3M8 15h8',
   sun: 'M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2m-8 1a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z',
   moon: 'M20 15a8 8 0 0 1-11-11 9 9 0 1 0 11 11Z',
+  monitor: 'M3 4h18v12H3zM8 20h8m-4-4v4',
   menu: 'M4 6h16M4 12h16M4 18h16',
   close: 'm5 5 14 14M19 5 5 19',
   chevronLeft: 'm15 6-6 6 6 6',
