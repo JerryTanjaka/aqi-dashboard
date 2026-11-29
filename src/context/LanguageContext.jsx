@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react'
+import { aeris } from '../i18n/aeris'
 import { translations } from '../i18n/translations'
 import { dayNames, monthNames } from '../lib/theme'
 
@@ -10,11 +11,11 @@ export function LanguageProvider({ children }) {
   useEffect(() => {
     localStorage.setItem('lang', lang)
     document.documentElement.setAttribute('lang', lang)
-    document.title = lang === 'fr' ? "Dashboard Qualité de l'Air" : 'Air Quality Dashboard'
+    document.title = lang === 'fr' ? 'AERIS — Observatoire de la qualité de l’air' : 'AERIS — Madagascar Air Observatory'
   }, [lang])
 
   const t = (key, vars) => {
-    let s = translations[lang][key] ?? translations.fr[key] ?? key
+    let s = aeris[lang]?.[key] ?? translations[lang]?.[key] ?? translations.fr[key] ?? key
     if (vars) {
       for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(v)
     }

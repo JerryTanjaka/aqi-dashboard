@@ -1,47 +1,38 @@
-import { useFilters } from '../context/FilterContext'
 import { useLang } from '../context/LanguageContext'
+import CitySelect from '../components/CitySelect'
 import Panel from '../components/Panel'
-import ChartWhy from '../components/ChartWhy'
-import AqiGauge from '../components/AqiGauge'
-import HealthBadge from '../components/HealthBadge'
+import PollutantTable from '../components/PollutantTable'
 import LineChart from '../components/charts/LineChart'
-import { classify } from '../lib/health'
+import ReadingGuide from '../components/ReadingGuide'
+import { formatPeriod, formatValue } from '../lib/observations'
 
-export default function DebutantCityPage({ data }) {
-  const { city, globalRange } = useFilters()
-  const { t } = useLang()
-  const cities = data.cities
-  const { min, max } = globalRange
+export default function DebutantCityPage({ data, dataParams, cityOptions }) {
+  const { t, lang } = useLang()
+  const city = dataParams.city
+  const observation = data.cities.find(row => row.city_name === city)
+  const period = formatPeriod(data.timeseries, lang)
 
-  if (!city || city === 'all') {
-    return (
-      <main className="fade-in mx-auto max-w-7xl p-6 md:p-8">
-        <Panel title={t('mycity.title')}>
-          <p className="text-sm leading-relaxed text-muted">{t('mycity.empty')}</p>
-        </Panel>
-      </main>
-    )
-  }
-
-  const cityData = cities.find((c) => c.city_name === city)
-  if (!cityData) return null
-  const band = classify(cityData.avg_aqi, min, max)
-
-  return (
-    <main className="fade-in mx-auto max-w-7xl p-6 md:p-8">
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <Panel title={city} subtitle={t('mycity.subtitle')}>
-          <div className="flex flex-col items-center gap-3">
-            <AqiGauge value={cityData.avg_aqi} max={max} color={band.color} />
-            <HealthBadge value={cityData.avg_aqi} min={min} max={max} />
-            <p className="text-center text-sm leading-relaxed text-muted">{t(`advice.${band.id}`)}</p>
-          </div>
-        </Panel>
-        <Panel title={t('mycity.trendTitle')} subtitle={t('mycity.trendSubtitle')} className="lg:col-span-2">
-          <LineChart timeseries={data.timeseries} />
-          <ChartWhy>{t('mycity.trendWhy')}</ChartWhy>
-        </Panel>
-      </div>
-    </main>
-  )
+  return <main className="analysis-stack">
+    <div className="analysis-pair city-reading-layout">
+      <Panel title={observation ? city : t('beginner.cityPanel')} subtitle={period} icon="pin">
+        <div className="inline-city-picker">
+          <p>{t('beginner.citySelect')}</p>
+          <CitySelect cities={cityOptions} label={t('beginner.citySelect')} />
+        </div>
+        {observation ? <>
+          <div className="reading-stat"><span>{t('kpi.avg')}</span><strong>{formatValue(observation.avg_aqi, lang, { maximumFractionDigits: 2 })}</strong></div>
+          <p className="mt-3 text-muted">{formatValue(observation.nb_mesures, lang)} {t('table.measurements').toLowerCase()}</p>
+        </> : <p className="text-muted">{t(city ? 'data.empty' : 'mycity.empty')}</p>}
+        <ReadingGuide topics={['aqi']} />
+      </Panel>
+      {observation && <Panel title={t('mycity.trendTitle')} subtitle={period} icon="trend">
+        <LineChart timeseries={data.timeseries} />
+        <ReadingGuide topics={['day']} />
+      </Panel>}
+    </div>
+    {observation && <Panel title={t('compare.concentrations')} subtitle={period} icon="layers">
+      <ReadingGuide topics={['particles', 'gas']} />
+      <PollutantTable averages={data.pollutants.find(row => row.city_name === city)} />
+    </Panel>}
+  </main>
 }

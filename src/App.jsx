@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { ThemeProvider } from './context/ThemeContext'
 import { LanguageProvider, useLang } from './context/LanguageContext'
-import FilterProvider, { useFilters } from './context/FilterContext'
-import { loadAllData } from './lib/api'
-import TopBar from './components/TopBar'
+import FilterProvider, { DEFAULT_CITY, useFilters } from './context/FilterContext'
+import { loadAllData, loadCities, loadTimeseries } from './lib/api'
+import AppShell from './components/layout/AppShell'
+import PageHeader from './components/layout/PageHeader'
+import ObservationSources from './components/layout/ObservationSources'
 import FilterBar from './components/FilterBar'
 import LoadingState from './components/LoadingState'
 import OverviewPage from './pages/OverviewPage'
@@ -30,58 +32,91 @@ const debutantPages = {
 }
 
 function Dashboard() {
-  const { mode, filterParams, filtersKey, setRange, setGlobalRange } = useFilters()
+  const { mode, filterParams, filtersKey, validDates, range, setRange, reset, setCity } = useFilters()
   const { t } = useLang()
-  const [data, setData] = useState(null)
-  const [error, setError] = useState('')
-  const [page, setPage] = useState('overview')
-  const hasGlobalRange = useState(() => ({ done: false }))[0]
+  const [result, setResult] = useState(null)
+  const [failure, setFailure] = useState(null)
+  const [retry, setRetry] = useState(0)
+  const [selection, setSelection] = useState({ mode: 'expert', page: 'overview' })
+  const [baseline, setBaseline] = useState(null)
+  const { city, from, to } = filterParams
 
   useEffect(() => {
-    setPage(mode === 'debutant' ? 'accueil' : 'overview')
-  }, [mode])
+    if (!validDates) return
+    const controller = new AbortController()
+    loadAllData({ city, from, to }, controller.signal)
+      .then(data => {
+        if (controller.signal.aborted) return
+        setFailure(null)
+        setResult({ data, key: filtersKey, params: { city, from, to }, retry })
+      })
+      .catch(error => {
+        if (!controller.signal.aborted) setFailure({ error, key: filtersKey, retry })
+      })
+    return () => controller.abort()
+  }, [city, from, to, filtersKey, retry, validDates])
 
+  const unfiltered = result && !result.params.city && !result.params.from && !result.params.to ? result.data : null
   useEffect(() => {
-    let active = true
-    loadAllData(filterParams)
-      .then((d) => {
-        if (!active) return
-        setData(d)
-        const dates = d.timeseries.map((r) => r.full_date).filter(Boolean)
-        if (dates.length) setRange({ min: dates[0], max: dates[dates.length - 1] })
-        if (!hasGlobalRange.done) {
-          const vals = d.cities.map((c) => c.avg_aqi)
-          if (vals.length) setGlobalRange({ min: Math.min(...vals), max: Math.max(...vals) })
-          hasGlobalRange.done = true
-        }
-        setError('')
-      })
-      .catch((err) => {
-        console.error(err)
-        if (active) setError(err.message)
-      })
-    return () => {
-      active = false
+    if (baseline) return
+    const controller = new AbortController()
+    function record(data) {
+      if (controller.signal.aborted) return
+      const dates = data.timeseries.map(row => row.full_date?.slice(0, 10)).filter(Boolean).sort()
+      setBaseline(data.cities)
+      if (dates.length) setRange({ min: dates[0], max: dates.at(-1) })
     }
-  }, [filtersKey])
+    if (unfiltered) record(unfiltered)
+    else if (city || from || to) {
+      Promise.all([loadCities({}, controller.signal), loadTimeseries({}, controller.signal)])
+        .then(([cities, timeseries]) => record({ cities, timeseries })).catch(() => {})
+    }
+    return () => controller.abort()
+  }, [unfiltered, baseline, city, from, to, setRange, retry])
+
+  useEffect(() => {
+    if (!baseline?.length || !city || baseline.some(row => row.city_name === city)) return
+    setCity(baseline.some(row => row.city_name === DEFAULT_CITY) ? DEFAULT_CITY : 'all')
+  }, [baseline, city, setCity])
 
   const pages = mode === 'debutant' ? debutantPages : expertPages
-  const ActivePage = pages[page] || (mode === 'debutant' ? debutantPages.accueil : expertPages.overview)
+  const page = selection.mode === mode ? selection.page : Object.keys(pages)[0]
+  const ActivePage = pages[page]
+  const current = validDates && result?.key === filtersKey && result.retry === retry
+  const error = validDates && failure?.key === filtersKey && failure.retry === retry ? failure.error : null
+  const pending = validDates && !current && !error
+  const data = result?.data
+  const empty = current && data.kpis.nb_mesures === 0
+  const cityOptions = baseline ?? data?.cities ?? []
+  const showInlineCity = page === 'ma-ville' && data && !empty
+  const showAtlas = (page === 'overview' || page === 'accueil') && data && !empty
+
+  function changePage(nextPage) {
+    setSelection({ mode, page: nextPage })
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }
 
   return (
-    <div className="min-h-screen text-ink">
-      <TopBar page={page} onPageChange={setPage} mode={mode} status={error ? t('status.error') : data ? t('status.ready') : t('status.loading')} />
-      <FilterBar />
-      {error && (
-        <div className="mx-auto mt-6 max-w-7xl px-6">
-          <p className="rounded-md bg-bad/10 px-4 py-2.5 text-xs text-bad">
-            {t('error.database', { msg: error })}
-          </p>
-        </div>
-      )}
-      {data ? <ActivePage data={data} /> : <LoadingState />}
-    </div>
+    <AppShell pages={Object.keys(pages)} page={page} onPageChange={changePage}>
+      {!showAtlas && <PageHeader page={page} />}
+      <FilterBar cities={cityOptions} latest={range.max} showCity={!showInlineCity} />
+      {error && <p role="alert" className="status-box">
+        {t(error.status === 404 ? 'data.route' : 'data.error')}{' '}
+        <button onClick={() => setRetry(value => value + 1)}>{t('data.retry')}</button>
+      </p>}
+      {data?.unavailable?.length > 0 && <p role="status" className="status-box">
+        {t('data.partial', { panels: data.unavailable.map(key => t('data.' + key)).join(', ') })}{' '}
+        <button onClick={() => setRetry(value => value + 1)}>{t('data.retry')}</button>
+      </p>}
+      {data && !current && <p role="status" className="status-box">{t(pending ? 'data.refresh' : 'data.stale')}</p>}
+      {empty
+        ? <p role="status" className="status-box">{t('data.empty')}{' '}<button onClick={reset}>{t('action.reset')}</button></p>
+        : data ? <ActivePage key={page} data={data} cityOptions={cityOptions} onPageChange={changePage} activeParams={current ? result.params : null} dataParams={result.params} />
+          : pending && <LoadingState />}
+      <ObservationSources range={range} />
+    </AppShell>
   )
+
 }
 
 export default function App() {

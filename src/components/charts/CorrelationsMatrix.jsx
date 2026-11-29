@@ -1,47 +1,32 @@
-import { cssVar } from '../../lib/theme'
+import { useState } from 'react'
+import { useLang } from '../../context/LanguageContext'
+import { useTheme } from '../../context/ThemeContext'
+import { lerpColor, matrixText, pollutantLabels } from '../../lib/theme'
+import { formatValue } from '../../lib/observations'
 
-const labels = { pm2_5: 'PM2.5', pm10: 'PM10', no2: 'NO2', o3: 'O3', co: 'CO', so2: 'SO2', nh3: 'NH3', aqi: 'AQI' }
-
-function rColor(r) {
-  const t = Math.max(-1, Math.min(1, r))
-  if (t >= 0) return `rgba(220, 38, 38, ${0.1 + t * 0.8})`
-  return `rgba(37, 99, 235, ${0.1 + -t * 0.8})`
-}
+const labels = { ...pollutantLabels, aqi: 'AQI' }
 
 export default function CorrelationsMatrix({ matrix }) {
-  const axis = cssVar('--muted')
-  if (!matrix || matrix.length === 0) return null
-
-  return (
-    <div className="overflow-x-auto">
-      <div className="grid min-w-[560px] grid-cols-[auto_repeat(8,minmax(0,1fr))] gap-1">
-        <div />
-        {matrix.map((row) => (
-          <div key={row.name} className="text-center text-[10px] font-semibold" style={{ color: axis }}>
-            {labels[row.name]}
-          </div>
-        ))}
-        {matrix.map((row) => (
-          <div key={row.name} className="contents">
-            <div className="flex items-center pr-2 text-[11px] font-semibold" style={{ color: axis }}>
-              {labels[row.name]}
-            </div>
-            {row.values.map((v, j) => (
-              <div
-                key={j}
-                title={`${labels[row.name]} × ${labels[matrix[j].name]} = ${v != null ? v.toFixed(2) : '—'}`}
-                className="flex h-9 items-center justify-center rounded text-[10px] font-medium"
-                style={{
-                  background: v != null ? rColor(v) : undefined,
-                  color: v != null && Math.abs(v) > 0.55 ? '#fff' : axis,
-                }}
-              >
-                {v != null ? v.toFixed(2) : ''}
-              </div>
-            ))}
-          </div>
-        ))}
-      </div>
+  const { t, lang } = useLang()
+  const { theme } = useTheme()
+  const [selected, setSelected] = useState(null)
+  if (!matrix?.length) return <p className="status-box">{t('data.empty')}</p>
+  const fmt = value => formatValue(value, lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  const hue = value => lerpColor(theme === 'dark' ? '#384c65' : '#f0f4f9', value < 0 ? '#ffa445' : '#51a9ff', Math.min(1, Math.abs(value)))
+  const actual = selected && matrix[selected[0]]?.values[selected[1]]
+  return <>
+    <div className="table-scroll" tabIndex={0} role="region" aria-label={t('corr.matrixTitle')}>
+      <table className="matrix-table corr-table">
+        <caption className="sr-only">{t('corr.matrixTitle')}</caption>
+        <thead><tr><th scope="col">r</th>{matrix.map(({ name }) => <th key={name} scope="col">{labels[name]}</th>)}</tr></thead>
+        <tbody>{matrix.map(({ name, values }, i) => <tr key={name}><th scope="row">{labels[name]}</th>{values.map((value, j) => {
+          const label = labels[name] + ' × ' + labels[matrix[j].name] + ' · ' + (value == null ? t('data.unavailable') : fmt(value))
+          const background = value == null ? null : hue(value)
+          return <td key={j}><button className={value == null ? 'matrix-null' : undefined} style={background ? { background, color: matrixText(background) } : undefined} title={label} aria-label={label} aria-pressed={selected?.[0] === i && selected?.[1] === j} onClick={() => setSelected([i, j])}>{value == null ? '—' : fmt(value)}</button></td>
+        })}</tr>)}</tbody>
+      </table>
     </div>
-  )
+    <div className="scale-legend"><strong>Pearson r</strong><span>−1</span><span className="color-scale" aria-hidden="true">{[-1, -.5, 0, .5, 1].map(value => <i key={value} style={{ background: hue(value) }} />)}</span><span>+1</span><span className="matrix-null">{t('data.unavailable')}</span></div>
+    {selected && <p className="insight" aria-live="polite">{labels[matrix[selected[0]]?.name]} × {labels[matrix[selected[1]]?.name]} · {actual == null ? t('data.unavailable') : 'r = ' + fmt(actual)}</p>}
+  </>
 }
