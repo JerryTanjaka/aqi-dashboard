@@ -1,15 +1,16 @@
-export const palette = ['#2563eb', '#ec4899', '#f97316', '#8b5cf6', '#06b6d4']
-
-export const cityColors = {
-  Antananarivo: '#2563eb',
-  Toliara: '#06b6d4',
-  Toamasina: '#ec4899',
-  Mahajanga: '#8b5cf6',
-  Antsiranana: '#f97316',
+const cities = {
+  Antananarivo: ['#3986f6', '#55a4ff'],
+  Antsiranana: ['#f18c23', '#ffad41'],
+  Mahajanga: ['#9962e8', '#b781ff'],
+  Toamasina: ['#e75496', '#ff76ad'],
+  Toliara: ['#12a3ae', '#29d6d0'],
 }
 
-export function cityColor(name, i) {
-  return cityColors[name] || palette[i % palette.length]
+const palette = Object.values(cities)
+
+export function cityColor(name, theme = 'light') {
+  const hash = [...(name ?? '')].reduce((value, char) => (Math.imul(31, value) + char.codePointAt(0)) >>> 0, 0)
+  return (cities[name] ?? palette[hash % palette.length])[theme === 'dark' ? 1 : 0]
 }
 
 function hexToRgb(hex) {
@@ -24,22 +25,7 @@ function lerp(a, b, t) {
 export function lerpColor(c1, c2, t) {
   const a = hexToRgb(c1)
   const b = hexToRgb(c2)
-  return `rgb(${lerp(a[0], b[0], t)}, ${lerp(a[1], b[1], t)}, ${lerp(a[2], b[2], t)})`
-}
-
-export function aqiColor(t) {
-  if (t < 0.5) return lerpColor('#34d399', '#fbbf24', t * 2)
-  return lerpColor('#fbbf24', '#fb7185', (t - 0.5) * 2)
-}
-
-export const pollutantColors = {
-  pm2_5: '#2dd4bf',
-  pm10: '#fbbf24',
-  no2: '#fb7185',
-  o3: '#818cf8',
-  co: '#34d399',
-  so2: '#c084fc',
-  nh3: '#f472b6',
+  return '#' + a.map((channel, index) => lerp(channel, b[index], t).toString(16).padStart(2, '0')).join('')
 }
 
 export const monthNames = {
@@ -98,7 +84,60 @@ export function cssVar(name) {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
 }
 
-export function formatDate(iso) {
-  const [y, m, d] = iso.slice(0, 10).split('-')
-  return `${d}/${m}/${y}`
+export function chartAxis({ vertical = false, title, maxTicksLimit = 7, beginAtZero = false } = {}) {
+  const color = cssVar('--muted')
+  return {
+    beginAtZero,
+    border: { display: false },
+    ticks: { color, maxTicksLimit, maxRotation: 0, font: { size: 11 }, padding: 7 },
+    grid: { display: vertical, color: cssVar('--grid'), drawTicks: false },
+    title: { display: Boolean(title), text: title, color, font: { size: 11, weight: 600 } },
+  }
+}
+
+export function chartOptions(locale) {
+  return {
+    locale,
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: false,
+    color: cssVar('--muted'),
+    font: { family: 'Inter, system-ui, sans-serif' },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: cssVar('--ink'),
+        titleColor: cssVar('--panel'),
+        bodyColor: cssVar('--panel'),
+        cornerRadius: 7,
+        padding: 10,
+      },
+    },
+  }
+}
+
+export const pollutantLabels = {
+  pm2_5: 'PM₂.₅',
+  pm10: 'PM₁₀',
+  no2: 'NO₂',
+  o3: 'O₃',
+  co: 'CO',
+  so2: 'SO₂',
+  nh3: 'NH₃',
+}
+
+export function pollutantColor(key, theme) {
+  const colors = Object.keys(pollutantLabels)
+  const index = colors.indexOf(key)
+  if (index < palette.length) return palette[Math.max(0, index)][theme === 'dark' ? 1 : 0]
+  return theme === 'dark' ? ['#6ae59a', '#839dff'][index - 5] : ['#42a65e', '#557ddc'][index - 5]
+}
+
+export function matrixText(background) {
+  const rgb = hexToRgb(background).map(channel => {
+    const s = channel / 255
+    return s <= .04045 ? s / 12.92 : ((s + .055) / 1.055) ** 2.4
+  })
+  const luminance = .2126 * rgb[0] + .7152 * rgb[1] + .0722 * rgb[2]
+  return luminance > .179 ? '#000' : '#fff'
 }

@@ -1,70 +1,41 @@
 import { useFilters } from '../context/FilterContext'
 import { useLang } from '../context/LanguageContext'
+import AtlasFeature, { AtlasPhotoCredit } from '../components/layout/AtlasFeature'
 import Panel from '../components/Panel'
 import ChartWhy from '../components/ChartWhy'
-import AqiGauge from '../components/AqiGauge'
-import HealthBadge from '../components/HealthBadge'
-import MadagascarMap from '../components/charts/MadagascarMap'
+import ReadingGuide from '../components/ReadingGuide'
 import DonutCityShare from '../components/charts/DonutCityShare'
-import { classify } from '../lib/health'
+import { formatPeriod, formatValue } from '../lib/observations'
 
-export default function DebutantHomePage({ data }) {
-  const { globalRange } = useFilters()
-  const { t } = useLang()
-  const cities = data.cities
-  const { min, max } = globalRange
-  const overall = data.kpis?.avg_aqi ?? 0
-  const band = classify(overall, min, max)
+export default function DebutantHomePage({ data, onPageChange, activeParams, dataParams, cityOptions }) {
+  const { setCity } = useFilters()
+  const { t, lang } = useLang()
+  const period = formatPeriod(data.timeseries, lang)
+  const cities = [...data.cities].sort((a, b) => a.city_name.localeCompare(b.city_name, lang))
 
-  return (
-    <main className="fade-in mx-auto max-w-7xl p-6 md:p-8">
-      <section className="rounded-2xl border border-border bg-panel p-8 shadow-lg shadow-teal-950/5 backdrop-blur">
-        <p className="text-xs font-semibold uppercase tracking-widest text-accent">{t('home.badge')}</p>
-        <h2 className="mt-2 text-2xl font-bold">{t('home.title')}</h2>
-        <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted">{t('home.paragraph')}</p>
-      </section>
-
-      <div className="mt-6">
-        <Panel title={t('home.mapTitle')} subtitle={t('home.mapSubtitle')}>
-          <MadagascarMap cities={cities} />
-          <ChartWhy>{t('home.mapWhy')}</ChartWhy>
-        </Panel>
-      </div>
-
-      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <Panel title={t('home.stateTitle')} subtitle={t('home.stateSubtitle')}>
-          <div className="flex flex-col items-center gap-3">
-            <AqiGauge value={overall} max={max} color={band.color} />
-            <HealthBadge value={overall} min={min} max={max} />
-            <p className="text-center text-xs leading-relaxed text-muted">{t(`advice.${band.id}`)}</p>
-          </div>
-          <ChartWhy>{t('home.stateWhy')}</ChartWhy>
-        </Panel>
-
-        <Panel title={t('home.bestTitle')} subtitle={t('home.bestSubtitle')} className="lg:col-span-2">
-          <div className="grid grid-cols-1 gap-2">
-            {cities.map((c) => (
-              <div
-                key={c.city_name}
-                className="flex items-center justify-between rounded-xl border border-border bg-panel-2 px-4 py-2.5 transition-all hover:scale-[1.01] hover:border-accent/50"
-              >
-                <div>
-                  <div className="text-sm font-semibold">{c.city_name}</div>
-                  <div className="text-xs text-muted">AQI {c.avg_aqi.toFixed(3)}</div>
-                </div>
-                <HealthBadge value={c.avg_aqi} min={min} max={max} />
-              </div>
-            ))}
-          </div>
-        </Panel>
-      </div>
-
-      <div className="mt-6">
+  return <main className="overview-main">
+    <AtlasFeature kpis={data.kpis} cities={data.cities} period={period} dataParams={dataParams} cityOptions={cityOptions} canFilter={Boolean(activeParams)} />
+    <section id="observations" className="atlas-analysis" tabIndex={-1} aria-labelledby="atlas-analysis-title">
+      <div className="atlas-analysis-heading"><h2 id="atlas-analysis-title">{t('atlas.beginnerAnalysis')}</h2>{period && <p>{period}</p>}</div>
+      <ReadingGuide topics={['aqi', 'maximum', 'coverage']} />
+      <div className="overview-grid">
         <Panel title={t('home.sourceTitle')} subtitle={t('home.sourceSubtitle')}>
-          <DonutCityShare cities={cities} />
-          <ChartWhy>{t('home.sourceWhy')}</ChartWhy>
+          <DonutCityShare cities={data.cities} />
+          <p className="distribution-note">{t('beginner.shareNote')}</p>
+          <ChartWhy>{t('overview.methodText')}{' '}<AtlasPhotoCredit /></ChartWhy>
+        </Panel>
+        <Panel title={t('overview.locations')} subtitle={period}>
+          {cities.length ? <ul className="city-links">
+            {cities.map(row => <li key={row.city_name}>
+              <button disabled={!activeParams} onClick={() => { setCity(row.city_name); onPageChange('ma-ville') }}>
+                <span>{row.city_name}</span>
+                <strong>{row.avg_aqi == null ? t('data.unavailable') : formatValue(row.avg_aqi, lang, { maximumFractionDigits: 2 }) + ' AQI'}</strong>
+              </button>
+            </li>)}
+          </ul> : <p className="text-muted">{t('data.empty')}</p>}
+          <button className="ranking-action text-action" onClick={() => onPageChange('evolution')}>{t('beginner.explore')}</button>
         </Panel>
       </div>
-    </main>
-  )
+    </section>
+  </main>
 }

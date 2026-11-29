@@ -17,7 +17,11 @@ export function ThemeProvider({ children }) {
     localStorage.setItem('theme', theme)
   }, [theme])
 
-  const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark')
+  function toggleTheme() {
+    const next = theme === 'dark' ? 'light' : 'dark'
+    document.documentElement.classList.toggle('dark', next === 'dark')
+    setTheme(next)
+  }
 
   return (
     <ThemeContext.Provider value={{ theme, toggleTheme }}>

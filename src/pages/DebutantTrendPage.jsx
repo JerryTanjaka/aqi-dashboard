@@ -1,40 +1,25 @@
-import { useEffect, useState } from 'react'
-import { useFilters } from '../context/FilterContext'
 import { useLang } from '../context/LanguageContext'
 import { loadPatterns } from '../lib/api'
+import useAnalysis from '../lib/useAnalysis'
+import { formatPeriod } from '../lib/observations'
 import Panel from '../components/Panel'
-import ChartWhy from '../components/ChartWhy'
+import ReadingGuide from '../components/ReadingGuide'
+import AnalysisState from '../components/AnalysisState'
 import LineChart from '../components/charts/LineChart'
 import MonthlyLine from '../components/charts/MonthlyLine'
 
-export default function DebutantTrendPage({ data }) {
-  const { filterParams, filtersKey } = useFilters()
-  const { t } = useLang()
-  const [monthly, setMonthly] = useState(null)
-
-  useEffect(() => {
-    let active = true
-    loadPatterns(filterParams)
-      .then((p) => {
-        if (active) setMonthly(p.monthly)
-      })
-      .catch(() => {})
-    return () => {
-      active = false
-    }
-  }, [filtersKey])
-
-  return (
-    <main className="fade-in mx-auto max-w-7xl p-6 md:p-8">
-      <Panel title={t('trend.title')} subtitle={t('trend.subtitle')} className="mb-6 max-w-none">
-        <LineChart timeseries={data.timeseries} />
-        <ChartWhy>{t('trend.why')}</ChartWhy>
-      </Panel>
-      {monthly && (
-        <Panel title={t('trend.monthTitle')} subtitle={t('trend.monthSubtitle')} className="mb-6 max-w-none">
-          <MonthlyLine rows={monthly} />
-        </Panel>
-      )}
-    </main>
-  )
+export default function DebutantTrendPage({ data, dataParams }) {
+  const { t, lang } = useLang()
+  const analysis = useAnalysis(loadPatterns, dataParams)
+  const period = formatPeriod(data.timeseries, lang)
+  return <main className="analysis-stack trend-reading-layout">
+    <Panel title={t('trend.title')} subtitle={period} icon="trend">
+      <LineChart timeseries={data.timeseries} />
+      <ReadingGuide topics={['day', 'comparison']} />
+    </Panel>
+    <Panel title={t('trend.monthTitle')} subtitle={period} icon="calendar">
+      {analysis.data ? <MonthlyLine rows={analysis.data.monthly} /> : <AnalysisState {...analysis} />}
+      <ReadingGuide topics={['month']} />
+    </Panel>
+  </main>
 }

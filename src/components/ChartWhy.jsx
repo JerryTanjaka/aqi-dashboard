@@ -1,11 +1,9 @@
 import { useLang } from '../context/LanguageContext'
 
-export default function ChartWhy({ children }) {
+export default function ChartWhy({ children, label }) {
   const { t } = useLang()
-  return (
-    <p className="mt-3 rounded-lg bg-panel-2/70 px-3 py-2 text-[11px] leading-relaxed text-muted">
-      <span className="font-semibold text-accent">{t('why.title')}</span>
-      {children}
-    </p>
-  )
+  return <details className="method">
+    <summary>{label ?? t('overview.method')}</summary>
+    <p>{children}</p>
+  </details>
 }

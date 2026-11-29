@@ -1,6 +1,16 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
 const FilterContext = createContext(null)
+const CITY_STORAGE_KEY = 'aeris.city'
+export const DEFAULT_CITY = 'Antananarivo'
+
+function readCity() {
+  try {
+    return localStorage.getItem(CITY_STORAGE_KEY)?.trim() || DEFAULT_CITY
+  } catch {
+    return DEFAULT_CITY
+  }
+}
 
 export const PRESETS = [
   { id: 'all', label: 'Tout', days: null },
@@ -16,15 +26,23 @@ function toISO(d) {
 
 export default function FilterProvider({ children }) {
   const [mode, setMode] = useState('expert')
-  const [city, setCity] = useState('all')
+  const [city, setCity] = useState(readCity)
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const [presetId, setPresetId] = useState('all')
   const [range, setRange] = useState({ min: '', max: '' })
-  const [globalRange, setGlobalRange] = useState({ min: 0, max: 1 })
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CITY_STORAGE_KEY, city)
+    } catch {
+      // The city remains selected for this session when storage is unavailable.
+    }
+  }, [city])
 
   const applyPreset = useCallback(
     (id) => {
+      defaultApplied.current = true
       setPresetId(id)
       const p = PRESETS.find((x) => x.id === id)
       if (!p || !p.days || !range.max) {
@@ -32,9 +50,9 @@ export default function FilterProvider({ children }) {
         setTo('')
         return
       }
-      const maxDate = new Date(range.max)
+      const maxDate = new Date(range.max.slice(0, 10))
       const fromDate = new Date(maxDate)
-      fromDate.setDate(maxDate.getDate() - (p.days - 1))
+      fromDate.setUTCDate(maxDate.getUTCDate() - (p.days - 1))
       setFrom(toISO(fromDate))
       setTo(toISO(maxDate))
     },
@@ -42,12 +60,17 @@ export default function FilterProvider({ children }) {
   )
 
   const setCustom = useCallback((fromV, toV) => {
+    defaultApplied.current = true
     setPresetId('custom')
     setFrom(fromV || '')
     setTo(toV || '')
   }, [])
 
   const defaultApplied = useRef(false)
+  const reset = useCallback(() => {
+    setCity('all')
+    applyPreset('all')
+  }, [applyPreset])
 
   useEffect(() => {
     if (!defaultApplied.current && range.max && presetId === 'all' && !from && !to) {
@@ -67,14 +90,14 @@ export default function FilterProvider({ children }) {
       presetId,
       applyPreset,
       setCustom,
+      reset,
+      validDates: !from || !to || from <= to,
       range,
       setRange,
-      globalRange,
-      setGlobalRange,
       filtersKey: JSON.stringify({ city, from, to }),
       filterParams: { city: city === 'all' ? undefined : city, from: from || undefined, to: to || undefined },
     }),
-    [mode, city, from, to, presetId, applyPreset, setCustom, range, globalRange],
+    [mode, city, from, to, presetId, applyPreset, setCustom, reset, range],
   )
 
   return <FilterContext.Provider value={value}>{children}</FilterContext.Provider>

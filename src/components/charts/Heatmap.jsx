@@ -1,56 +1,34 @@
-import { cssVar } from '../../lib/theme'
 import { useLang } from '../../context/LanguageContext'
+import { useTheme } from '../../context/ThemeContext'
+import { lerpColor, matrixText } from '../../lib/theme'
+import { formatValue } from '../../lib/observations'
 
-const dayOrder = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 const hours = Array.from({ length: 24 }, (_, i) => i)
 
-const norm = (s) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase()
-
 export default function Heatmap({ rows }) {
-  const { t, tDay } = useLang()
-  const axis = cssVar('--muted')
-  const maxAqi = Math.max(...rows.map((r) => r.avg_aqi), 1)
-
-  const lookup = {}
-  rows.forEach((r) => {
-    lookup[`${norm(r.day_name)}:${r.hour}`] = r.avg_aqi
-  })
-
-  return (
-    <div className="overflow-x-auto">
-      <div className="grid min-w-[720px] grid-cols-[auto_repeat(24,minmax(0,1fr))] gap-1">
-        <div />
-        {hours.map((h) => (
-          <div key={h} className="text-center text-[9px] text-muted">
-            {h % 3 === 0 ? `${h}h` : ''}
-          </div>
-        ))}
-        {dayOrder.map((day) => (
-          <div key={day} className="contents">
-            <div className="flex items-center pr-2 text-xs font-medium" style={{ color: axis }}>
-              {tDay(day)}
-            </div>
-            {hours.map((h) => {
-              const v = lookup[`${day}:${h}`]
-              const intensity = v ? v / maxAqi : 0
-              const alpha = 0.06 + intensity * 0.9
-              return (
-                <div
-                  key={`${day}-${h}`}
-                  title={v ? `${tDay(day)} ${h}h — AQI ${v.toFixed(2)}` : t('heatmap.noData')}
-                  className="flex h-8 items-center justify-center rounded text-[9px]"
-                  style={{
-                    background: v ? `rgba(45, 212, 191, ${alpha})` : undefined,
-                    color: v && intensity > 0.5 ? '#042f2e' : axis,
-                  }}
-                >
-                  {v ? v.toFixed(1) : ''}
-                </div>
-              )
-            })}
-          </div>
-        ))}
-      </div>
+  const { t, lang, tDay } = useLang()
+  const { theme } = useTheme()
+  const valid = rows.filter(row => Number.isFinite(row.avg_aqi))
+  if (!valid.length) return <p className="status-box">{t('data.empty')}</p>
+  const high = Math.max(...valid.map(row => row.avg_aqi))
+  const low = Math.min(...valid.map(row => row.avg_aqi))
+  const lookup = new Map(valid.map(row => [row.day_name.trim().toLowerCase() + ':' + row.hour, row.avg_aqi]))
+  const fmt = value => formatValue(value, lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  const hue = amount => theme === 'dark' ? lerpColor('#365779', '#55bdff', amount) : lerpColor('#f0f6fd', '#489fee', amount)
+  return <>
+    <div className="table-scroll" tabIndex={0} role="region" aria-label={t('temporal.heatTitle')}>
+      <table className="matrix-table heat-table">
+        <caption className="sr-only">{t('temporal.heatTitle')}</caption>
+        <thead><tr><th scope="col">{t('visual.day')}</th>{hours.map(hour => <th key={hour} scope="col">{String(hour).padStart(2, '0')}</th>)}</tr></thead>
+        <tbody>{days.map(day => <tr key={day}><th scope="row">{tDay(day)}</th>{hours.map(hour => {
+          const value = lookup.get(day.toLowerCase() + ':' + hour)
+          const intensity = high > low ? (value - low) / (high - low) : .5
+          const background = value == null ? null : hue(intensity)
+          return <td key={hour} className={value == null ? 'matrix-null' : undefined} title={tDay(day) + ' ' + hour + ':00 · ' + (value == null ? t('data.unavailable') : 'AQI ' + fmt(value))} style={background ? { background, color: matrixText(background) } : undefined}>{value == null ? '—' : fmt(value)}</td>
+        })}</tr>)}</tbody>
+      </table>
     </div>
-  )
+    <div className="scale-legend"><strong>{t('chart.aqiAvg')}</strong><span>{fmt(low)}</span><span className="color-scale" aria-hidden="true">{Array.from({ length: 5 }, (_, i) => <i key={i} style={{ background: hue(i / 4) }} />)}</span><span>{fmt(high)}</span><span className="matrix-null">{t('data.unavailable')}</span></div>
+  </>
 }
